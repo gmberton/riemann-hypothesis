@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
@@ -266,17 +267,12 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {n : Type*} [Fintype n] [Decidabl
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly.coeff i = u ^ card n * u⁻¹ ^ i * M.charpoly.coeff i := by
-    rw [charpoly_smul_coeff]
-    rcases le_or_gt i (card n) with hi | hi
-    · rw [pow_sub₀ u hu_ne hi, inv_pow]
-    · rw [coeff_eq_zero_of_natDegree_lt ((charpoly_natDegree_eq_dim M).trans_lt hi), mul_zero,
-        mul_zero]
-  have h_coeff : (C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i =
-      -(u ^ card n * u⁻¹ ^ i) * (M.charpoly - H).coeff i := by
-    rw [coeff_sub, coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, h_smul]
-    ring
-  simpa only [h_coeff, norm_mul, norm_neg, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul]
+  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
+    have h := congrArg (·.comp (C u⁻¹ * X)) (Matrix.charpoly_smul_comp_C_mul_X M u)
+    simpa [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, hu_ne] using h
+  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, coeff_C_mul,
+    coeff_neg, comp_C_mul_X_coeff]
+  simpa only [norm_mul, norm_neg, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
