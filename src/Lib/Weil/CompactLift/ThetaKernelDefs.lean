@@ -4,8 +4,7 @@ public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -52,22 +51,17 @@ open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fint
 any `t ≠ 0` multiplies it by `t ^ d`. -/
 lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
     Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
-  refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
+  refine ⟨fun hQ t _ ↦ ?_, fun hQ s hs ↦ ?_⟩
   · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := ℂ))
-  · apply isHomogeneous_iff_forall_eval_smul.mpr
-    intro t x
-    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
-    have h_eval : Set.EqOn (fun a : ℂ ↦ eval (a • x) Q)
-        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set ℂ) := by
-      intro a ha
-      have h := congrArg (eval x) (hQ a (by simpa using ha))
-      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
-      simpa [Function.comp_def, Pi.smul_def] using h
-    have h_left : Continuous (fun a : ℂ ↦ eval (a • x) Q) :=
-      Q.continuous_eval.comp (continuous_id.smul continuous_const)
-    have h_right : Continuous (fun a : ℂ ↦ a ^ d • eval x Q) :=
-      (continuous_id.pow d).smul continuous_const
-    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
+  · -- Comparing the `s`-th coefficients of `Q(2 X) = 2 ^ d Q` gives `2 ^ s.degree = 2 ^ d`.
+    have h2 : rescale (fun _ ↦ (2 : ℂ)) Q = (2 : ℂ) ^ d • Q := by
+      simpa [rescale_eq_aeval, smul_eq_C_mul] using hQ 2 two_ne_zero
+    have hcoeff : (2 : ℂ) ^ s.degree * Q.coeff s = (2 : ℂ) ^ d * Q.coeff s := by
+      simpa [coeff_rescale, Finsupp.prod, Finset.prod_pow_eq_pow_sum, Finsupp.degree_apply]
+        using congrArg (fun p : MvPolynomial σ ℂ ↦ p.coeff s) h2
+    have hpow : (2 : ℕ) ^ s.degree = 2 ^ d := by exact_mod_cast mul_right_cancel₀ hs hcoeff
+    rw [Pi.one_def, ← Finsupp.degree_eq_weight_one]
+    exact Nat.pow_right_injective le_rfl hpow
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has
