@@ -346,13 +346,8 @@ lemma exists_tendsto_fockMoment (hv : Exchange.IsSchwartzVector v) :
   let P (n : ℕ) : MvPolynomial ι ℂ := ∑ k ∈ range n, ∑ p : Fin k → ι,
     ((k.factorial⁻¹ : ℂ) * fockInner (polyVector ε (prodX p)) v) • prodX p
   refine ⟨P, fun N ↦ ?_⟩
-  -- `G n` is the weighted integrand for the `n`-th partial sum of the series, `g` its limit.
   let s (p : (ι → ℂ) × (ι → ℂ)) : ℂ := Star.star (holomorphicCoord ε p.1) ⬝ᵥ holomorphicCoord ε p.2
-  let G (n : ℕ) (p : (ι → ℂ) × (ι → ℂ)) : ℂ :=
-    (1 + ‖p.2‖) ^ N • (v p.1 * realVac p.2 * realVac p.1 * ∑ k ∈ range n, s p ^ k / k.factorial)
-  let g (p : (ι → ℂ) × (ι → ℂ)) : ℂ :=
-    (1 + ‖p.2‖) ^ N • (v p.1 * realVac p.2 * realVac p.1 * NormedSpace.exp (s p))
-  -- Dominated convergence for `G n → g` with dominating weight `(1 + ‖p.2‖) ^ (-m)`.
+  -- Dominated convergence with dominating weight `(1 + ‖p.2‖) ^ (-m)`.
   set m : ℕ := (normalizedVolume ι).integrablePower
   have h_int := ((integrable_toReal_of_lintegral_ne_top (by fun_prop) (hv (m + N))).const_mul
     (rexp ((m + N : ℕ) ^ 2))).mul_prod (normalizedVolume ι).integrable_pow_neg_integrablePower
