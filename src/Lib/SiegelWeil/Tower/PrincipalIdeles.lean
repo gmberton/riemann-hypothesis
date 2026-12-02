@@ -42,14 +42,12 @@ form a discrete subgroup: they map into the discrete set `New.ratAdeles E`, the 
 adeles. -/
 instance : DiscreteTopology (principalAdeleUnits E) := by
   -- The principal ideles lie in the preimage of the discrete set of rational adeles.
-  have h_rat : IsDiscrete (ratAdeles E : Set (𝔸 E)) :=
-    ⟨isCovolOneLattice_ratAdeles.toDiscreteTopology⟩
+  let _ : DiscreteTopology (ratAdeles E) := isCovolOneLattice_ratAdeles.toDiscreteTopology
   have h_subset :
       (principalAdeleUnits E : Set (𝔸 E)ˣ) ⊆ Units.val ⁻¹' (ratAdeles E : Set (𝔸 E)) := by
     simp [principalAdeleUnits, ratAdeles, Set.range_subset_iff]
-  have h_discrete : IsDiscrete (Units.val ⁻¹' (ratAdeles E : Set (𝔸 E))) :=
-    h_rat.preimage (by fun_prop) Units.val_injective
-  exact (h_discrete.mono h_subset).to_subtype
+  exact (DiscreteTopology.preimage_of_continuous_injective (ratAdeles E : Set (𝔸 E))
+    Units.continuous_val Units.val_injective).of_subset h_subset
 
 @[simp]
 lemma piUnits_val_apply_ne_zero {R : Type*} [MonoidWithZero R] [Nontrivial R] (a : (ι → R)ˣ)
