@@ -63,67 +63,6 @@ namespace New.OddPart
 
 variable (N e : ℕ) [NeZero N]
 
-/-- For `N ≥ 1` and `e : ℕ`, the scaled Bernoulli polynomial
-`primorial (e + 2) * N ^ (e + 2) * (B_{e+2}(X / N) - B_{e+2}(0))` has integer coefficients. -/
-private lemma exists_map_eq_primorial_mul_bernoulli_sub_comp :
-    ∃ p : ℤ[X], p.map (Int.castRingHom ℚ) =
-      C ((primorial (e + 2) : ℚ) * N ^ (e + 2)) *
-        (Polynomial.bernoulli (e + 2) - C (_root_.bernoulli (e + 2))).comp (C (N : ℚ)⁻¹ * X) := by
-  have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
-  choose! c hc using fun i (hi : i < e + 2) ↦
-    TauCeti.exists_intCast_eq_primorial_mul_bernoulli (k := e + 1) (Nat.lt_succ_iff.1 hi)
-  refine ⟨∑ i ∈ range (e + 2),
-    C (((e + 2).choose i : ℤ) * c i * (N : ℤ) ^ i) * X ^ (e + 2 - i), Polynomial.funext fun t ↦ ?_⟩
-  have h_div := TauCeti.pow_mul_bernoulli_eval_div hN (e + 2) t
-  rw [sum_range_succ, choose_self, Nat.sub_self, pow_zero, Nat.cast_one, one_mul,
-    mul_one] at h_div
-  have h_sub : (primorial (e + 2) : ℚ) * N ^ (e + 2) *
-      ((Polynomial.bernoulli (e + 2)).eval (t / N) - _root_.bernoulli (e + 2)) =
-      (primorial (e + 2) : ℚ) * ∑ i ∈ range (e + 2),
-        ((e + 2).choose i : ℚ) * _root_.bernoulli i * t ^ (e + 2 - i) * N ^ i := by
-    linear_combination (primorial (e + 2) : ℚ) * h_div
-  simp only [Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_pow, map_C, map_X,
-    eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_comp, eval_sub,
-    div_eq_inv_mul] at h_sub ⊢
-  rw [h_sub, mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  simp only [map_mul, map_natCast, map_pow, eq_intCast, hc i (mem_range.1 hi)]
-  ring
-
-/-- For an integer polynomial `q : ℤ[X]` and an integer `t : ℤ`, casting `q.eval t` to `ℚ` equals
-evaluating `q.map (Int.castRingHom ℚ)` at `(t : ℚ)`. -/
-private lemma intCast_eval_eq_eval_map (q : ℤ[X]) (t : ℤ) :
-    ((q.eval t : ℤ) : ℚ) = (q.map (Int.castRingHom ℚ)).eval (t : ℚ) := by
-  simp
-
-/-- For `N ≥ 1`, `e : ℕ`, and `p : ℤ[X]` whose image in `ℚ[X]` is
-`primorial (e + 2) * N ^ (e + 2) * (B_{e+2}(X / N) - B_{e+2}(0))`, where `B_{e+2}` is the
-`(e + 2)`-th Bernoulli polynomial, evaluating `p` at `x + u * N` for any `x : ℤ` and `u : ℕ`
-shifts `p.eval x` by `N * primorial (e + 2) * (e + 2) * ∑ i ∈ range u, (x + i * N) ^ (e + 1)`. -/
-private lemma eval_add_mul_eq_add_mul_sum_pow {p : ℤ[X]}
-    (hp_map : p.map (Int.castRingHom ℚ) =
-      C ((primorial (e + 2) : ℚ) * N ^ (e + 2)) *
-        (Polynomial.bernoulli (e + 2) - C (_root_.bernoulli (e + 2))).comp (C (N : ℚ)⁻¹ * X))
-    (x : ℤ) (u : ℕ) :
-    p.eval (x + u * N) =
-      p.eval x +
-        N * (primorial (e + 2) * (e + 2) * ∑ i ∈ range u, (x + i * N) ^ (e + 1)) := by
-  have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
-  have hp_eval (t : ℤ) : ((p.eval t : ℤ) : ℚ) = primorial (e + 2) * N ^ (e + 2) *
-      ((Polynomial.bernoulli (e + 2)).eval ((t : ℚ) / N) - _root_.bernoulli (e + 2)) := by
-    simp [intCast_eval_eq_eval_map, hp_map, div_eq_inv_mul]
-  -- Apply Faulhaber's formula to the progression of step N.
-  apply Int.cast_injective (α := ℚ)
-  rw [Int.cast_add, hp_eval, hp_eval]
-  push_cast
-  rw [show ((x : ℚ) + u * N) / N = x / N + u by field_simp]
-  have h_sum := TauCeti.factorial_mul_sum_range_add_mul_pow_eq_bernoulli_sub hN (e + 1) u x
-  rw [Nat.factorial_succ (e + 1)] at h_sum
-  push_cast at h_sum
-  simp_rw [mul_comm (N : ℚ) (_ : ℕ)] at h_sum
-  apply mul_left_cancel₀ (show ((e + 1).factorial : ℚ) ≠ 0 by positivity)
-  linear_combination -(primorial (e + 2) : ℚ) * N * h_sum
-
 /-- Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
 `P_{e+2} = primorial (e + 2)`. For `a : ZMod N`, let
 `β = TauCeti.primorialBernoulli N (e + 1) a = P_{e+2} N ^ (e + 1) B_{e+1}(a / N)`. Then for every
@@ -132,23 +71,50 @@ theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
     (u : ℤ) ^ 2 ∣
       primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1) -
         (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * u := by
-  -- Let `p = P_{e+2} N ^ (e + 2) (B_{e+2}(X / N) - B_{e+2}(0))`, which has integer coefficients.
-  -- Then `p'(a) = (e + 2) β`, and `eval_add_mul_eq_add_mul_sum_pow` expresses `p(a + u N) - p(a)`
-  -- as `N P_{e+2} (e + 2)` times the power sum.
-  have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
-  obtain ⟨p, hp_map⟩ := exists_map_eq_primorial_mul_bernoulli_sub_comp N e
-  have h_sum := eval_add_mul_eq_add_mul_sum_pow N e hp_map a.val u
-  have hp_deriv : p.derivative.eval (a.val : ℤ) =
-      (e + 2) * TauCeti.primorialBernoulli N (e + 1) a := by
-    apply Int.cast_injective (α := ℚ)
-    rw [intCast_eval_eq_eval_map, ← derivative_map, hp_map, derivative_C_mul]
-    push_cast [TauCeti.intCast_primorialBernoulli]
-    simp [derivative_comp, derivative_bernoulli_add_one, div_eq_inv_mul]
-    field
-  obtain ⟨k, hk⟩ := p.exists_mul_sq_add_linear_part_eq_eval_add a.val (u * N)
-  rw [hp_deriv] at hk
-  refine ⟨k * N, mul_left_cancel₀ (Nat.cast_ne_zero.mpr (ne N) : (N : ℤ) ≠ 0) ?_⟩
-  linear_combination -h_sum - hk
+  have hN : N ≠ 0 := ne N
+  have hNq : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hN
+  -- Each `j + 2`-th term in the Taylor expansion of `B_{e+2}(a / N + u)` is integral after
+  -- clearing denominators with `P_{e+2} * N ^ (e + 1)` and factoring out `u ^ 2`.
+  obtain ⟨z, hz⟩ : ∃ z : ℤ, (z : ℚ) = primorial (e + 2) * (N : ℚ) ^ (e + 1) *
+      ∑ j ∈ range (e + 1), ((e + 2).choose (j + 2) : ℚ) *
+        (Polynomial.bernoulli (e - j)).eval ((a.val : ℚ) / N) * (u : ℚ) ^ j := by
+    rw [mul_sum]
+    refine (Int.castRingHom ℚ).range.sum_mem fun j _ ↦ ?_
+    set l := e - j
+    obtain ⟨d, hd⟩ := primorial_dvd_primorial (show l + 1 ≤ e + 2 by omega)
+    obtain ⟨b, hb⟩ := TauCeti.exists_intCast_eq_primorial_mul_pow_mul_bernoulli_eval l hN a.val
+    refine ⟨(d : ℤ) * (N : ℤ) ^ (e + 1 - l) * (e + 2).choose (j + 2) * b * (u : ℤ) ^ j, ?_⟩
+    have hpow : (N : ℚ) ^ (e + 1 - l) * N ^ l = N ^ (e + 1) := by
+      rw [← pow_add, Nat.sub_add_cancel (by omega)]
+    simp only [Int.coe_castRingHom, Int.cast_mul, Int.cast_pow, Int.cast_natCast, hd, Nat.cast_mul,
+      hb]
+    linear_combination ((d : ℚ) * primorial (l + 1) * ((e + 2).choose (j + 2) : ℚ) *
+      (Polynomial.bernoulli l).eval ((a.val : ℚ) / N) * (u : ℚ) ^ j) * hpow
+  refine ⟨z, Int.cast_injective (α := ℚ) ?_⟩
+  have hterm (i : ℕ) : ((a.val : ℚ) + i * N) ^ (e + 1) =
+      (N : ℚ) ^ (e + 1) * ((a.val : ℚ) / N + i) ^ (e + 1) := by
+    rw [← mul_pow, mul_add, mul_div_cancel₀ _ hNq, mul_comm (N : ℚ)]
+  have hfaul : ((e : ℚ) + 2) * ∑ i ∈ range u, ((a.val : ℚ) / N + i) ^ (e + 1) =
+      (Polynomial.bernoulli (e + 2)).eval ((a.val : ℚ) / N + u) -
+        (Polynomial.bernoulli (e + 2)).eval ((a.val : ℚ) / N) := by
+    have h := TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub (e + 1) u ((a.val : ℚ) / N)
+    push_cast at h
+    linear_combination h
+  have htaylor := Polynomial.bernoulli_eval_add_eq_sum (e + 2) ((a.val : ℚ) / N) u
+  rw [sum_range_succ', sum_range_succ'] at htaylor
+  have hpow2 (j : ℕ) (c : ℚ) : c * (u : ℚ) ^ (j + 2) = (u : ℚ) ^ 2 * (c * (u : ℚ) ^ j) := by
+    rw [pow_add]; ring
+  have hsub1 : e + 2 - 1 = e + 1 := rfl
+  simp only [Nat.choose_zero_right, Nat.sub_zero, pow_zero, Nat.cast_one, one_mul, mul_one,
+    zero_add, Nat.choose_one_right, hsub1, pow_one, Nat.add_sub_add_right, hpow2, ← mul_sum,
+    Nat.cast_add, Nat.cast_ofNat] at htaylor
+  have hpb : (TauCeti.primorialBernoulli N (e + 1) a : ℚ) =
+      primorial (e + 2) * (N : ℚ) ^ (e + 1) *
+        (Polynomial.bernoulli (e + 1)).eval ((a.val : ℚ) / N) :=
+    TauCeti.intCast_primorialBernoulli N (e + 1) a
+  simp only [Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_sum, Int.cast_add, Int.cast_natCast,
+    Int.cast_ofNat, hpb, hterm, ← mul_sum, hz]
+  linear_combination primorial (e + 2) * (N : ℚ) ^ (e + 1) * (hfaul + htaylor)
 
 /-- The Stickelberger property of `X` for `N` and `e`: a divisibility for each prime, and a
 congruence for the Stickelberger sums. -/
