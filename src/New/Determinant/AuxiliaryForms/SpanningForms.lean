@@ -4,6 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.PNatToNat
 import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
 public import New.Determinant.AuxiliaryForms.LastPath
 public import New.Determinant.AuxiliaryForms.Turns
 public import New.UpperBound.Kernels.ThetaLiftGauge
@@ -149,64 +150,48 @@ lemma norm_mul_det_flipScalar_zpow_le_one {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.
     ‖((D.M ^ D.natB * D.q₁) ^ (D.m * l.natAbs) : ℕ) *
       (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map
         (adeleExtension (weightEmbedding ιₚ τ))).det ^ l)⁻¹.val‖ ≤ 1 := by
-  -- According to the sign of `l`, the number has the norm of a power of the integral adele `a` or
-  -- of its conjugate, because `ϑ.normQ` is a `p`-adic unit.
-  let f : 𝔸f D.E →+* ℂ_[p] := adeleExtension (weightEmbedding ιₚ τ)
+  -- `M ^ natB * q₁ * ϑ.normQ` clears `u` and `u⁻¹`, and `ϑ.normQ` is coprime to `p`.
   let u : unitary (𝔸f D.E) := divStar (star ((gridModulus ϑ).generator * P.α D.towerExp))
-  let a : 𝔸f D.E := (gridModulus ϑ).generator⁻¹.val *
-      algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.natB) *
-    (star ((gridModulus ϑ).generator.val * (P.q₁ D.towerExp * (P.α D.towerExp).val)) *
-      (P.α D.towerExp)⁻¹.val)
-  have ha_eq : a = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * u.val := by
+  let u' : (𝔸f D.E)ˣ := Unitary.toUnits u
+  have hf : adeleExtension (weightEmbedding ιₚ τ) =
+      (weightEmbedding ιₚ τ).finiteAdeleRingExtension p :=
+    RingHom.eq_finiteAdeleRingExtension_of_continuous _ p (continuous_adeleExtension _)
+      (adeleExtension_algebraMap _)
+  rw [hf]
+  let f : 𝔸f D.E →+* ℂ_[p] := (weightEmbedding ιₚ τ).finiteAdeleRingExtension p
+  have hu : ((D.M ^ D.natB * D.q₁ : ℕ) : 𝔸f D.E) * (ϑ.normQ : 𝔸f D.E) * ↑u' ∈ Ô D.E := by
+    convert generator_inv_mul_normQ_mul_star_mem ϑ using 1
     have hnat : (algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E)
         ↑(ϑ.normQ * D.M ^ D.natB) : 𝔸f D.E) = ((ϑ.normQ * D.M ^ D.natB : ℕ) : 𝔸f D.E) := by
       simp
-    have hu : u.val = star (gridModulus ϑ).generator.val * star (P.α D.towerExp).val *
-        (gridModulus ϑ).generator⁻¹.val * (P.α D.towerExp)⁻¹.val := by
-      simp only [u, coe_divStar, _root_.mul_inv_rev, Units.val_mul, ← star_inv, Units.coe_star,
-        star_mul', star_star]
-      ring
-    dsimp only [a]
-    rw [hnat, hu]
-    simp only [star_mul', star_natCast, Nat.cast_mul, Nat.cast_pow]
+    rw [hnat]
+    change ((D.M ^ D.natB * D.q₁ : ℕ) : 𝔸f D.E) * (ϑ.normQ : 𝔸f D.E) * u.val = _
+    simp only [u, coe_divStar, _root_.mul_inv_rev, Units.val_mul, ← star_inv, Units.coe_star,
+      star_mul', star_star, star_natCast, Nat.cast_mul, Nat.cast_pow]
     ring
-  have hstar_a_eq : star a = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * (u⁻¹).val := by
-    rw [ha_eq, star_mul', star_natCast]
-    rfl
-  have hdet : (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map f).det : ℂ_[p]) =
-      (f u.val ^ D.m)⁻¹ := by
-    have h1 : ((((gridModulus ϑ).flipScalar Unit).val.map f).det : ℂ_[p]) = f u.val := by
+  have hi : ((D.M ^ D.natB * D.q₁ : ℕ) : 𝔸f D.E) * (ϑ.normQ : 𝔸f D.E) * ↑u'⁻¹ ∈ Ô D.E := by
+    have hinv : (↑u'⁻¹ : 𝔸f D.E) = star (u' : 𝔸f D.E) := by
+      dsimp only [u']
+      rw [← map_inv, Unitary.val_toUnits_apply, Unitary.val_toUnits_apply, ← Unitary.star_eq_inv,
+        Unitary.coe_star]
+    simpa only [star_mul', star_natCast, ← hinv] using star_mem_Ô hu
+  have hdet : (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map f).det ^ l)⁻¹.val =
+      f ↑(u' ^ ((D.m : ℤ) * l)) := by
+    have h1 : ((((gridModulus ϑ).flipScalar Unit).val.map f).det : ℂ_[p]ˣ) =
+        Units.map f.toMonoidHom u' := by
+      ext
       change ((((gridModulus ϑ).flipScalar Unit).val : Matrix Unit Unit (𝔸f D.E)).map f).det =
         f u.val
       rw [Matrix.det_unique, Matrix.map_apply]
       congr 1
-    rw [map_inv, map_pow, map_inv, map_pow, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val, h1]
-  have hnorm (c : 𝔸f D.E) (v : unitary (𝔸f D.E))
-      (hc : c = ((ϑ.normQ * (D.M ^ D.natB * D.q₁) : ℕ) : 𝔸f D.E) * v.val) :
-      ‖((D.M ^ D.natB * D.q₁ : ℕ) : ℂ_[p]) * f v.val‖ = ‖f c‖ := by
-    symm
-    rw [hc, map_mul, map_natCast, Nat.cast_mul ϑ.normQ, mul_assoc, norm_mul,
-      hp.norm_natCast_eq_one, one_mul]
-  obtain ⟨k, rfl | rfl⟩ := l.eq_nat_or_neg
-  · have h_eq : ‖((D.M ^ D.natB * D.q₁) ^ (D.m * (k : ℤ).natAbs) : ℕ) *
-        (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map f).det ^ (k : ℤ))⁻¹.val‖ =
-        ‖f a‖ ^ (D.m * k) := by
-      rw [Int.natAbs_natCast, Nat.cast_pow, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
-        zpow_natCast, hdet, inv_pow, inv_inv, ← pow_mul, ← mul_pow, norm_pow, hnorm a u ha_eq]
-    rw [h_eq]
-    exact pow_le_one₀ (norm_nonneg _)
-      (norm_adeleExtension_le_one _ (generator_inv_mul_normQ_mul_star_mem ϑ))
-  · have h_eq : ‖((D.M ^ D.natB * D.q₁) ^ (D.m * (-(k : ℤ)).natAbs) : ℕ) *
-        (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map f).det ^ (-(k : ℤ)))⁻¹.val‖ =
-        ‖f (star a)‖ ^ (D.m * k) := by
-      rw [Int.natAbs_neg, Int.natAbs_natCast, Nat.cast_pow, Units.val_inv_eq_inv_val,
-        Units.val_zpow_eq_zpow_val, _root_.zpow_neg, zpow_natCast, inv_inv, hdet, inv_pow,
-        ← pow_mul, ← inv_pow,
-        ← (show f (u⁻¹).val = (f u.val)⁻¹ from map_units_inv f (Unitary.toUnits u)),
-        ← mul_pow, norm_pow, hnorm (star a) u⁻¹ hstar_a_eq]
-    rw [h_eq]
-    exact pow_le_one₀ (norm_nonneg _)
-      (norm_adeleExtension_le_one _ (star_mem_Ô (generator_inv_mul_normQ_mul_star_mem ϑ)))
+    rw [map_inv, map_pow, map_inv, map_pow, h1, _root_.inv_zpow', _root_.zpow_neg, inv_inv,
+      ← zpow_natCast, ← _root_.zpow_mul, ← map_zpow]
+    rfl
+  rw [show (((D.M ^ D.natB * D.q₁) ^ (D.m * l.natAbs) : ℕ) : ℂ_[p]) =
+        ((D.M ^ D.natB * D.q₁ : ℕ) : ℂ_[p]) ^ ((D.m : ℤ) * l).natAbs by
+      rw [Int.natAbs_mul, Int.natAbs_natCast, Nat.cast_pow], hdet]
+  exact (weightEmbedding ιₚ τ).norm_pow_mul_finiteAdeleRingExtension_zpow_le_one p hp hu hi
+    ((D.m : ℤ) * l)
 
 end Denominators
 
