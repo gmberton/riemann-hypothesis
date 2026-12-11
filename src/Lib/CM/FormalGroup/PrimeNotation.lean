@@ -283,12 +283,17 @@ lemma piPrime_mem_quadInt (d : ℕ) {p : ℕ} [PrimeSevenModEight d] : piPrime d
   split_ifs
   exacts [I_mul_sqrt_mem_quadInt d, natCast_mem _ p]
 
+/-- `New.piPrime` agrees with Tau Ceti's `TauCeti.ComplexMultiplication.piPrime`. -/
+private lemma piPrime_eq_tauCeti (d p : ℕ) :
+    TauCeti.ComplexMultiplication.piPrime d p = piPrime d p := by
+  rw [TauCeti.ComplexMultiplication.piPrime_def, piPrime,
+    QuadraticAlgebra.sqrtRadicand_of_nonpos (by simp)]
+  simp [mul_comm]
+
 /-- For a prime `p`, the number `π_p = piPrime d p` is nonzero. -/
-lemma piPrime_ne_zero (d : ℕ) {p : ℕ} [Fact p.Prime] :
-    piPrime d p ≠ 0 := by
-  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  unfold piPrime
-  split_ifs <;> simp_all
+lemma piPrime_ne_zero (d : ℕ) {p : ℕ} [Fact p.Prime] : piPrime d p ≠ 0 :=
+  piPrime_eq_tauCeti d p ▸
+    TauCeti.ComplexMultiplication.piPrime_ne_zero (Fact.out : p.Prime).ne_zero
 
 /-- For primes `p` and `d ≡ 7 mod 8` such that `p` does not split in `K = ℚ(√-d)`, that is,
 with Legendre symbol `chiK d p = (p / d) ≠ 1`, the number `π_p = piPrime d p` (which is `√-d` if
@@ -296,53 +301,38 @@ with Legendre symbol `chiK d p = (p / d) ≠ 1`, the number `π_p = piPrime d p`
 and `p` if it ramifies. -/
 lemma piPrime_mul_conj (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime]
     (hp : chiK d p ≠ 1) : piPrime d p * conj (piPrime d p) = primeNorm d p := by
-  obtain ⟨rfl, h_zero⟩ | ⟨hd, h_one | h_neg_one⟩ := chiK_cases d p
-  · simp [piPrime, primeNorm, ↓h_zero, Complex.ext_iff, Real.mul_self_sqrt p.cast_nonneg]
-  · exact absurd h_one hp
-  · simp [piPrime, primeNorm, hd, h_neg_one, sq]
+  simpa only [piPrime_eq_tauCeti, TauCeti.ComplexMultiplication.primeNorm_def, primeNorm,
+    chiK_eq_legendreSym] using TauCeti.ComplexMultiplication.piPrime_mul_conj (d := d) Fact.out
+    (by rwa [← chiK_eq_legendreSym])
 
 /-- At `p = d`, the image of `π_p = √-d` in `ℂ_p` has square `-p`. -/
 lemma piPrime_sq_of_ramified {p : ℕ} [Fact p.Prime] {d : ℕ} [PadicPlace p] (hd : p = d) :
     ιₚ (piPrime d p) ^ 2 = -(p : ℂ_[p]) := by
   rw [piPrime, ite_eq_left hd, map_I_mul_sqrt_sq, ← hd]
 
-variable (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p]
+variable (d : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
 /-- Under the embedding `ιₚ : ℂ →+* ℂ_[p]` given by a `PadicPlace p`, the number `π_p` (`√-d` if
 `p = d`, else `p`) has valuation `piPrimeValuation d p`, which is `1 / 2` for `p = d` and `1`
 otherwise. -/
-lemma norm_piPrime :
-    ‖ιₚ (piPrime d p)‖ = p ^ (-piPrimeValuation d p) := by
-  obtain rfl | hd := eq_or_ne p d
-  · have h_norm_sq : ‖ιₚ (piPrime p p)‖ ^ 2 = ((p : ℝ) ^ (-piPrimeValuation p p)) ^ 2 :=
-      calc
-        _ = ‖-(p : ℂ_[p])‖ := by rw [← norm_pow, piPrime_sq_of_ramified rfl]
-        _ = (p : ℝ) ^ (-1 : ℝ) := by rw [norm_neg, norm_p_eq_inv, Real.rpow_neg_one]
-        _ = _ := by norm_num [← Real.rpow_mul_natCast p.cast_nonneg, piPrimeValuation_self]
-    exact (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h_norm_sq
-  · rw [piPrime, ite_eq_right hd, map_natCast, norm_p_eq_inv, piPrimeValuation_of_ne hd,
-      Real.rpow_neg_one]
+lemma norm_piPrime : ‖ιₚ (piPrime d p)‖ = p ^ (-piPrimeValuation d p) := by
+  rw [← piPrime_eq_tauCeti, TauCeti.ComplexMultiplication.norm_map_piPrime,
+    TauCeti.ComplexMultiplication.piPrimeValuation_def, piPrimeValuation]
 
 /-- Under the embedding `ιₚ : ℂ →+* ℂ_[p]` given by a `PadicPlace p`, the number `π_p` has
 norm less than `1`. -/
-lemma norm_piPrime_lt_one :
-    ‖ιₚ (piPrime d p)‖ < 1 := by
-  rw [norm_piPrime]
-  exact Real.rpow_lt_one_of_one_lt_of_neg (mod_cast (Fact.out : p.Prime).one_lt)
-    (neg_lt_zero.2 (piPrimeValuation_pos d p))
+lemma norm_piPrime_lt_one : ‖ιₚ (piPrime d p)‖ < 1 :=
+  piPrime_eq_tauCeti d p ▸ TauCeti.ComplexMultiplication.norm_map_piPrime_lt_one ιₚ
 
 /-- With `v` the valuation given by the `p`-adic embedding `ιₚ`, so that `‖ιₚ x‖ = p ^ (-v(x))`,
 one has `v(π_p) = (q_p - 1) ρ_p`. Here `π_p = piPrime d p` is `√-d` if `p = d` and `p` otherwise,
 `q_p = primeNorm d p` is `p ^ 2` if `p` is inert in `ℚ(√-d)` and `p` otherwise, and
 `ρ_p = varpiValuation d p`, for a prime `d ≡ 7 mod 8`. -/
-lemma norm_piPrime_eq_rpow_pow :
+lemma norm_piPrime_eq_rpow_pow [PrimeSevenModEight d] :
     ‖ιₚ (piPrime d p)‖ = ((p : ℝ) ^ (-varpiValuation d p)) ^ (primeNorm d p - 1) := by
-  have hq : (1 : ℝ) < primeNorm d p := mod_cast one_lt_primeNorm d p
-  have h_exponent :
-      -varpiValuation d p * ((primeNorm d p - 1 : ℕ) : ℝ) = -piPrimeValuation d p := by
-    rw [Nat.cast_pred (zero_lt_one.trans (one_lt_primeNorm d p)), varpiValuation, neg_mul,
-      div_mul_cancel₀ _ (sub_pos.2 hq).ne']
-  rw [norm_piPrime, ← Real.rpow_mul_natCast p.cast_nonneg, h_exponent]
+  simpa only [piPrime_eq_tauCeti, rhoPrime_eq_varpiValuation,
+    TauCeti.ComplexMultiplication.primeNorm_def, primeNorm, chiK_eq_legendreSym] using
+    TauCeti.ComplexMultiplication.norm_map_piPrime_eq_rpow_neg_rhoPrime_pow (d := d) ιₚ
 
 /-- The image `ιₚ π_p` of the number `π_p` in the ring of integers of `ℂ_p`, for the `p`-adic
 place that is given by the instance `PadicPlace p`. -/

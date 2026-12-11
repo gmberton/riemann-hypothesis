@@ -185,6 +185,7 @@ lemma maxDerivNorm_add_le (m n : ℕ) :
     C.maxDerivNorm_eq_finiteMax]
   exact y.maxDerivNorm_add_le (by simp [y]) _ (fun e ↦ (G.coeff e).property) hadd m n
 
+omit [PrimeSevenModEight d] in
 /-- Let `π_p` be `√-d` if `p = d` and `p` otherwise, and let `piPrimeInt d` be its image under the
 map `ιₚ : ℂ →+* ℂ_[p]` of `PadicPlace p`, an integer of norm less than `1`. An integer of `ℂ_p`
 that is `1` modulo `piPrimeInt d` has norm `1`. -/
