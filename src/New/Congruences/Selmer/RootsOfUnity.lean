@@ -2,7 +2,7 @@ module
 
 public import Lib.General.NumberTheory.GaussValuation
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.PolynomialApproximation
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.PowerSpecialization
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -13,8 +13,9 @@ x_i whose coordinates have valuation at least ρ, with a bound on ∑ v(P_i(x_i)
 of unity ζ_j of ℓ-power order with v(ζ_j - 1) ≤ ρ such that v(P_i((ζ_j - 1)_j)) exceeds
 v(P_i(x_i)) by at most ε. The orders of the ζ_j are bounded before the polynomials are given.
 
-* New.Selmer.exists_rootsOfUnity_ellVal_eval_le_add: simultaneous specialization to ℓ-power
-  roots of unity, deduced from TauCeti.exists_rootsOfUnity_ofNorm_eval_le_add.
+* New.Selmer.exists_rootsOfUnity_ellVal_eval_pow_le_add: simultaneous specialization to powers
+  `ζ_j ^ k - 1` (`1 ≤ k ≤ m`) of ℓ-power roots of unity, deduced from
+  `TauCeti.exists_rootsOfUnity_ofNorm_eval_pow_le_add`.
 
 Notions from other files:
 * New.ThePrime ℓ: the class saying that ℓ is prime and is the prime in scope.
@@ -78,13 +79,14 @@ private lemma normAddVal_eq_ennrealToWithTop_ellVal {z : PadicAlgCl ℓ} (hz : �
       ENNReal.ofReal]
     exact congrArg WithTop.some (Real.coe_toNNReal _ hnn).symm
 
-/-- Let a natural number s₀, a rational ρ > 0, β ≥ 0 and ε > 0 be given. There is an h₀
-with the following property. Let P i be finitely many polynomials over ℤ̄_ℓ = intQpBar ℓ in one
-set of at most s₀ variables, and x i points whose coordinates have valuation at least ρ, with
-∑ i, v(P i (x i)) ≤ β. Then there are roots of unity ζ j of orders dividing ℓ ^ h₀ with
-v(ζ j - 1) ≤ ρ for all j and v(P i ((ζ j - 1)_j)) ≤ v(P i (x i)) + ε for all i. -/
-theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ : 0 < ρ) (β : ℝ≥0) {ε : ℝ≥0}
-    (hε : 0 < ε) :
+/-- Let natural numbers `s₀` and `m`, a rational `ρ > 0`, `β ≥ 0` and `ε > 0` be given. There is
+an `h₀` with the following property. Let `P i` be finitely many polynomials over
+`ℤ̄_ℓ = intQpBar ℓ` in one set of at most `s₀` variables, and `x i` points whose coordinates have
+valuation at least `ρ`, with `∑ i, v(P i (x i)) ≤ β`. Then there are roots of unity `ζ j` of orders
+dividing `ℓ ^ h₀` such that, for every `1 ≤ k ≤ m`, `v(ζ j ^ k - 1) ≤ ρ` for all `j` and
+`v(P i ((ζ j ^ k - 1)_j)) ≤ v(P i (x i)) + ε` for all `i`. -/
+theorem exists_rootsOfUnity_ellVal_eval_pow_le_add (s₀ m : ℕ) {ρ : ℚ≥0} (hρ : 0 < ρ) (β : ℝ≥0)
+    {ε : ℝ≥0} (hε : 0 < ε) :
     ∃ h₀ : ℕ, ∀ (σ ι : Type) [Fintype σ] [Fintype ι] (P : ι → MvPolynomial σ (intQpBar ℓ))
       (x : ι → σ → intQpBar ℓ),
       Fintype.card σ ≤ s₀ →
@@ -92,21 +94,22 @@ theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ 
       ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val ≤ β →
       ∃ ζ : σ → intQpBar ℓ,
         (∀ j : σ, ζ j ^ ℓ ^ h₀ = 1) ∧
-        (∀ j : σ, ellVal (ζ j - 1).val ≤ (ρ : ℝ≥0)) ∧
-        ∀ i : ι, ellVal (MvPolynomial.eval (fun j : σ ↦ ζ j - 1) (P i)).val ≤
-          ellVal (MvPolynomial.eval (x i) (P i)).val + ε := by
+        ∀ k ∈ Set.Icc 1 m,
+          (∀ j : σ, ellVal (ζ j ^ k - 1).val ≤ (ρ : ℝ≥0)) ∧
+          ∀ i : ι, ellVal (MvPolynomial.eval (fun j : σ ↦ ζ j ^ k - 1) (P i)).val ≤
+            ellVal (MvPolynomial.eval (x i) (P i)).val + ε := by
   let e : intQpBar ℓ ≃+* (normAddVal ℓ).toValuation.valuationSubring :=
     intQpBarEquivValuationSubring ℓ
   have htoW_coe (r : ℝ≥0) : ennrealToWithTop (r : ℝ≥0∞) = (r : ℝ) := rfl
   have htoW_rat : ennrealToWithTop ((ρ : ℝ≥0) : ℝ≥0∞) = (ρ : ℝ) := by
     rw [htoW_coe]; norm_cast
-  obtain ⟨h₀, hmain⟩ := TauCeti.exists_rootsOfUnity_ofNorm_eval_le_add (p := ℓ) s₀ hρ β hε
+  obtain ⟨h₀, hmain⟩ := TauCeti.exists_rootsOfUnity_ofNorm_eval_pow_le_add (p := ℓ) s₀ m hρ β hε
   refine ⟨h₀, fun σ ι _ _ P x hσ hx hP ↦ ?_⟩
   have heval (i : ι) (y : σ → intQpBar ℓ) :
       (MvPolynomial.eval (fun j ↦ e (y j)) (MvPolynomial.map e.toRingHom (P i)) : PadicAlgCl ℓ) =
-        (MvPolynomial.eval y (P i) : PadicAlgCl ℓ) := by
-    exact congrArg Subtype.val (MvPolynomial.map_eval e.toRingHom y (P i)).symm
-  obtain ⟨ζ', hpow', hval', heach'⟩ := hmain σ ι
+        (MvPolynomial.eval y (P i) : PadicAlgCl ℓ) :=
+    congrArg Subtype.val (MvPolynomial.map_eval e.toRingHom y (P i)).symm
+  obtain ⟨ζ', hpow', hk'⟩ := hmain σ ι
     (fun i ↦ MvPolynomial.map e.toRingHom (P i)) (fun i j ↦ e (x i j)) hσ
     (fun i j ↦ by
       change ((ρ : ℝ) : WithTop ℝ) ≤ normAddVal ℓ (x i j).val
@@ -122,16 +125,17 @@ theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ 
             (map_sum ennrealToWithTop _ _).symm
         _ ≤ ennrealToWithTop (β : ℝ≥0∞) := ennrealToWithTop_le_iff.2 hP
         _ = (β : ℝ) := htoW_coe β)
-  refine ⟨fun j ↦ e.symm (ζ' j), fun j ↦ ?_, fun j ↦ ?_, fun i ↦ ?_⟩
-  · exact e.injective (by simp [hpow' j])
-  · have hval : normAddVal ℓ (e.symm (ζ' j) - 1).val ≤ (ρ : ℝ) := hval' j
-    rw [normAddVal_eq_ennrealToWithTop_ellVal (e.symm (ζ' j) - 1).prop, ← htoW_rat] at hval
+  refine ⟨fun j ↦ e.symm (ζ' j), fun j ↦ e.injective (by simp [hpow' j]),
+    fun k hk ↦ ⟨fun j ↦ ?_, fun i ↦ ?_⟩⟩
+  · have hval : normAddVal ℓ (e.symm (ζ' j) ^ k - 1).val ≤ (ρ : ℝ) :=
+      (hk' k (Finset.mem_Icc.2 hk)).1 j
+    rw [normAddVal_eq_ennrealToWithTop_ellVal (e.symm (ζ' j) ^ k - 1).prop, ← htoW_rat] at hval
     exact ennrealToWithTop_le_iff.1 hval
-  · have hstep := heach' i
-    have h1 : (fun j ↦ ζ' j - 1) = fun j ↦ e (e.symm (ζ' j) - 1) := by
+  · have hstep := (hk' k (Finset.mem_Icc.2 hk)).2 i
+    have h1 : (fun j ↦ ζ' j ^ k - 1) = fun j ↦ e (e.symm (ζ' j) ^ k - 1) := by
       ext j; simp
     rw [h1, heval, heval,
-      normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (fun j ↦ e.symm (ζ' j) - 1)
+      normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (fun j ↦ e.symm (ζ' j) ^ k - 1)
         (P i)).prop,
       normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (x i) (P i)).prop,
       ← htoW_coe ε, ← map_add ennrealToWithTop] at hstep

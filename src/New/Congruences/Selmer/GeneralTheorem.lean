@@ -13,7 +13,7 @@ For finitely many Selmer data and Stickelberger systems (under the hypotheses of
 powers have short Selmer groups, values of small valuation at the elements of the systems, and
 values far from `1` at the tame generators. The character is `∏ ζ_𝔮 ^ λ_𝔮`, with the `λ_𝔮` of
 `New.Selmer.exists_twistPolynomials` and roots of unity `ζ_𝔮` from
-`New.Selmer.exists_rootsOfUnity_ellVal_eval_le_add`.
+`New.Selmer.exists_rootsOfUnity_ellVal_eval_pow_le_add`.
 
 * `New.Selmer.IsSmallTwist`: the bounds for one character.
 * `New.Selmer.exists_rootsOfUnity_ellVal_eval_le`: roots of unity that serve all powers up to `m`.
@@ -360,29 +360,6 @@ private lemma TwistPolynomials.exists_isSmallTwist_pow {s₀ N h₀ m : ℕ} {r 
 
 end
 
-/-- The polynomial obtained from `P` by substituting `(1 + X u) ^ j - 1` for each variable `X u`. -/
-private noncomputable def shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ) :
-    MvPolynomial σ (intQpBar ℓ) :=
-  aeval (fun u : σ ↦ ((1 + X u) ^ j - 1 : MvPolynomial σ (intQpBar ℓ))) P
-
-/-- Evaluating `shiftPowPoly P j` at `y` equals evaluating `P` at `(1 + y u) ^ j - 1`. -/
-private lemma eval_shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ)
-    (y : σ → intQpBar ℓ) :
-    eval y (shiftPowPoly P j) = eval (fun u : σ ↦ (1 + y u) ^ j - 1) P := by
-  change aeval y (shiftPowPoly P j) = aeval _ P
-  rw [shiftPowPoly, MvPolynomial.comp_aeval_apply]
-  simp
-
-/-- For `1 ≤ j ≤ m` and a point `x` with coordinate valuations at least `r`, there is a preimage
-`x'` with valuations at least `r / m` at which `shiftPowPoly P j` agrees with `P` at `x`. -/
-private lemma exists_preimage_eval_shiftPowPoly {σ : Type} {m j : ℕ} {r : ℚ≥0}
-    (P : MvPolynomial σ (intQpBar ℓ)) (hj : j ∈ Set.Icc 1 m) {x : σ → intQpBar ℓ}
-    (hx : ∀ u : σ, (r : ℝ≥0) ≤ ellVal (x u).val) :
-    ∃ x' : σ → intQpBar ℓ,
-      (∀ u : σ, (↑(r / m) : ℝ≥0) ≤ ellVal (x' u).val) ∧ eval x' (shiftPowPoly P j) = eval x P := by
-  choose x' hx'_pow hx'_val using fun u : σ ↦ exists_one_add_pow_eq hj (hx u)
-  exact ⟨x', hx'_val, by simp only [eval_shiftPowPoly, hx'_pow]⟩
-
 /-- Let natural numbers `s₀` and `m ≥ 1`, a rational `r > 0`, finitely many finite bounds `β i` and
 `ε > 0` be given, and write `v` for the valuation `ellVal` on the ring `intQpBar ℓ` of integers of
 `PadicAlgCl ℓ`. There is an `h₀` with the following property. If the `P i` are integral polynomials
@@ -402,27 +379,17 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
         ∀ i : ι, ∀ j ∈ Set.Icc 1 m,
           ellVal (eval (fun u : σ ↦ ζ u ^ j - 1) (P i)).val ≤
             ellVal (eval (x i) (P i)).val + ε := by
-  -- Apply the case of one exponent to the polynomials `P^{(j)}` that arise from `P` by putting
-  -- `(1 + X) ^ j - 1` for each variable `X`, with points `x'` such that `(1 + x') ^ j = 1 + x`.
   let : Fintype ι := Fintype.ofFinite ι
-  obtain ⟨B, hB⟩ : ∃ B : ℝ≥0, (B : ℝ≥0∞) = ∑ p : ι × Set.Icc 1 m, β p.1 :=
-    ENNReal.canLift.prf _ (ENNReal.sum_ne_top.2 fun p _ ↦ hβ p.1)
-  obtain ⟨h₀, h_roots⟩ :=
-    exists_rootsOfUnity_ellVal_eval_le_add (ℓ := ℓ) s₀ (show 0 < r / m by positivity) B hε
+  obtain ⟨B, hB⟩ : ∃ B : ℝ≥0, (B : ℝ≥0∞) = ∑ i : ι, β i :=
+    ENNReal.canLift.prf _ (ENNReal.sum_ne_top.2 fun i _ ↦ hβ i)
+  obtain ⟨h₀, h_roots⟩ := exists_rootsOfUnity_ellVal_eval_pow_le_add (ℓ := ℓ) s₀ m
+    (show 0 < r / m by positivity) B hε
   refine ⟨h₀, fun σ _ P x h_card hx hP ↦ ?_⟩
-  let Ppow (p : ι × Set.Icc 1 m) : MvPolynomial σ (intQpBar ℓ) := shiftPowPoly (P p.1) (p.2 : ℕ)
-  choose x' hx'_val h_eq using fun p : ι × Set.Icc 1 m ↦
-    exists_preimage_eval_shiftPowPoly (P p.1) p.2.property (hx p.1)
-  have h_sum : ∑ p : ι × Set.Icc 1 m, ellVal (eval (x' p) (Ppow p)).val ≤ B := by
-    simpa only [Ppow, hB, h_eq] using sum_le_sum fun p _ ↦ hP p.1
-  obtain ⟨ζ, hζ, hζ_far, hζ_val⟩ : ∃ ζ : σ → intQpBar ℓ,
-      (∀ u : σ, ζ u ^ ℓ ^ h₀ = 1) ∧
-      (∀ u : σ, ellVal (ζ u - 1).val ≤ (↑(r / m) : ℝ≥0)) ∧
-      ∀ p : ι × Set.Icc 1 m, ellVal (eval (fun u : σ ↦ ζ u - 1) (Ppow p)).val ≤
-        ellVal (eval (x' p) (Ppow p)).val + ε :=
-    h_roots σ (ι × Set.Icc 1 m) Ppow x' h_card hx'_val h_sum
-  refine ⟨ζ, hζ, hζ_far, fun i j hj ↦ ?_⟩
-  simpa only [Ppow, h_eq, eval_shiftPowPoly, add_sub_cancel] using hζ_val (i, ⟨j, hj⟩)
+  have hrm : (r / m : ℚ≥0) ≤ r := div_le_self (by positivity) (Nat.one_le_cast.2 hm)
+  obtain ⟨ζ, hζ, hk⟩ := h_roots σ ι P x h_card
+    (fun i u ↦ (ENNReal.coe_le_coe.2 (by exact_mod_cast hrm)).trans (hx i u))
+    (hB ▸ sum_le_sum fun i _ ↦ hP i)
+  exact ⟨ζ, hζ, by simpa only [pow_one] using (hk 1 ⟨le_rfl, hm⟩).1, fun i j hj ↦ (hk j hj).2 i⟩
 
 /-- For finitely many Selmer data `T i` (on lattices `O ^ n i`, indexed by `ι`) and Stickelberger
 systems `Y k` (indexed by `κ`) over a CM number field `E` inside the algebraic closure `Ω` of `ℚ`

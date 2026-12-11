@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
@@ -24,7 +23,6 @@ valuation of some element. For a rational number `ρ ≥ 0`, called the radius, 
   at one such point.
 * `New.Selmer.gaussVal_mul`, `New.Selmer.gaussVal_eq_add_sum_roots`: `v_ρ` is additive on products,
   and it is given by `v₀(g)` and the valuations of the integral roots.
-* `New.Selmer.exists_one_add_pow_eq`: a solution of `(1 + x') ^ j = 1 + x` of large valuation.
 * `New.Selmer.le_ellVal_geom_sum`, `New.Selmer.ellVal_pow_sub_one_le`: bounds for the valuations of
   geometric sums of elements near `1` and of `ζ ^ j - 1` for roots of unity `ζ` of `ℓ`-power order.
 
@@ -351,37 +349,7 @@ theorem gaussVal_eq_add_sum_roots :
 
 end IntegralRoots
 
-/-! ### Powers of elements near `1`, geometric sums and roots of unity -/
-
-/-- Let `x` be integral with `v(x) ≥ ρ`, for the valuation `v` = `ellVal`, and let `1 ≤ j ≤ m`.
-Then some integral `x'` with `(1 + x') ^ j = 1 + x` has `v(x') ≥ ρ / m`: the `j` solutions have
-the product `± x`. -/
-lemma exists_one_add_pow_eq {m j : ℕ} (hj : j ∈ Set.Icc 1 m) {x : intQpBar ℓ}
-    (hx : (ρ : ℝ≥0) ≤ ellVal x.val) :
-    ∃ x' : intQpBar ℓ, (1 + x') ^ j - 1 = x ∧ (↑(ρ / m) : ℝ≥0) ≤ ellVal x'.val := by
-  obtain ⟨hj_pos, hj_le⟩ := hj
-  let g : (intQpBar ℓ)[X] := (X + C 1) ^ j - C (1 + x)
-  have hg : g.IsMonicOfDegree j := by
-    simpa [g] using ((isMonicOfDegree_X_add_one 1).pow j).sub (q := C (1 + x)) (by simpa)
-  have h_splits : g.Splits := TauCeti.IsAbsolutelyIntegrallyClosed.splits hg.monic
-  have h_card : g.roots.card = j := h_splits.natDegree_eq_card_roots.symm.trans hg.natDegree_eq
-  have h_prod : -x = (g.roots.map fun α ↦ -α).prod := by
-    simpa [g] using h_splits.eval_eq_prod_roots_of_monic hg.monic 0
-  have h_sum : ellVal x.val = (g.roots.map fun α ↦ ellVal α.val).sum := by
-    simp only [← ellVal_neg x, h_prod, ellVal_multiset_prod, Multiset.map_map, Function.comp_def,
-      ellVal_neg]
-  -- take a root of largest valuation
-  obtain ⟨x', hx', h_max⟩ := g.roots.exists_max_image (fun α : intQpBar ℓ ↦ ellVal α.val)
-    (Multiset.card_pos.1 (hj_pos.trans_eq h_card.symm))
-  have h_le : (ρ : ℝ≥0) ≤ ellVal x'.val * m :=
-    calc ((ρ : ℝ≥0) : ℝ≥0∞) ≤ (g.roots.map fun α ↦ ellVal α.val).sum := hx.trans_eq h_sum
-      _ ≤ j * ellVal x'.val := by
-        simpa [h_card] using Multiset.sum_map_le_sum_map _ (fun _ ↦ ellVal x'.val) h_max
-      _ ≤ ellVal x'.val * m := by grw [mul_comm, hj_le]
-  refine ⟨x', ?_, ?_⟩
-  · simpa [g, sub_eq_zero, sub_eq_iff_eq_add', add_comm] using isRoot_of_mem_roots hx'
-  · rw [NNRat.cast_div, NNRat.cast_natCast, ENNReal.coe_div (Nat.cast_ne_zero.2 (by omega))]
-    exact ENNReal.div_le_of_le_mul h_le
+/-! ### Geometric sums and roots of unity -/
 
 /-- If `v(α - 1) ≥ ρ` with `ρ ≤ 1`, where `v` is the valuation `ellVal`, then `∑_{i < ℓ ^ n} α ^ i`
 has valuation at least `n ρ`: it is the product of the factors `∑_{i < ℓ} α ^ (i ℓ ^ h)` for
