@@ -163,6 +163,14 @@ lemma norm_deriv_le_maxDerivNorm {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeri
 lemma maxDerivNorm_nonneg (n : ℕ) : 0 ≤ C.maxDerivNorm (p := p) n :=
   (norm_nonneg _).trans (norm_deriv_le_maxDerivNorm (zero_mem C.integralSeriesRing) n)
 
+/-- Let `π_p` be `√-d` if `p = d` and `p` otherwise, and let `piPrimeInt d` be its image under the
+map `ιₚ : ℂ →+* ℂ_[p]` of `PadicPlace p`, an integer of norm less than `1`. An integer of `ℂ_p`
+that is `1` modulo `piPrimeInt d` has norm `1`. -/
+lemma norm_eq_one_of_piPrimeInt_dvd_sub_one {x : valRingCp p} (hx : piPrimeInt d ∣ x - 1) :
+    ‖(x : ℂ_[p])‖ = 1 :=
+  TauCeti.norm_eq_one_of_norm_one_sub_lt_one <| by
+    simpa [norm_sub_rev] using (valRingCp.dvd_iff_norm_le.1 hx).trans_lt (norm_piPrime_lt_one d)
+
 variable [PrimeSevenModEight d]
 
 /-- The greatest norm `C.maxDerivNorm n` of `g⁽ⁿ⁾(0)`, for `g` a power series in `y` over the
@@ -175,14 +183,6 @@ lemma maxDerivNorm_add_le (m n : ℕ) :
   rw [C.maxDerivNorm_eq_finiteMax, C.maxDerivNorm_eq_finiteMax,
     C.maxDerivNorm_eq_finiteMax]
   exact y.maxDerivNorm_add_le (by simp [y]) _ (fun e ↦ (G.coeff e).property) hadd m n
-
-/-- Let `π_p` be `√-d` if `p = d` and `p` otherwise, and let `piPrimeInt d` be its image under the
-map `ιₚ : ℂ →+* ℂ_[p]` of `PadicPlace p`, an integer of norm less than `1`. An integer of `ℂ_p`
-that is `1` modulo `piPrimeInt d` has norm `1`. -/
-lemma norm_eq_one_of_piPrimeInt_dvd_sub_one {x : valRingCp p} (hx : piPrimeInt d ∣ x - 1) :
-    ‖(x : ℂ_[p])‖ = 1 :=
-  TauCeti.norm_eq_one_of_norm_one_sub_lt_one <| by
-    simpa [norm_sub_rev] using (valRingCp.dvd_iff_norm_le.1 hx).trans_lt (norm_piPrime_lt_one d)
 
 section PrimeNormPow
 

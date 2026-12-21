@@ -44,7 +44,15 @@ elementary consequence. Lubin–Tate, Formal complex multiplication in local fie
 open PowerSeries IsLocalRing
 
 namespace New
-variable {d p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p]
+variable {d p : ℕ} [Fact p.Prime] [PadicPlace p]
+
+/-- The number `π_p` (`√-d` if `p = d`, and `p` otherwise) is not a unit of the valuation ring of
+`ℂ_[p]`. -/
+lemma not_isUnit_piPrimeInt : ¬IsUnit (piPrimeInt d : valRingCp p) := by
+  rw [isUnit_integer_iff_norm_eq_one, coe_piPrimeInt]
+  exact (norm_piPrime_lt_one d).ne
+
+variable [PrimeSevenModEight d]
 
 /-- If `ζ ^ (q - 1) = 1`, where `q = primeNorm d p`, then the pair `(ζ, ζ ^ (p + 1))` is a limit in
 `ℂ_[p] × ℂ_[p]` of pairs `(α, α ᾱ)` with `α` an integer of `ℚ(√-d)`. -/
@@ -52,12 +60,6 @@ lemma mem_normPairClosure_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ (primeNorm d 
     (ζ, ζ ^ (p + 1)) ∈ normPairClosure d := by
   apply mem_normPairClosure_of_pow_eq d
   rw [← pow_sub_one_mul (Nat.ne_zero_of_lt (one_lt_primeNorm d p)), hζ, one_mul]
-
-/-- The number `π_p` (`√-d` if `p = d`, and `p` otherwise) is not a unit of the valuation ring of
-`ℂ_[p]`. -/
-lemma not_isUnit_piPrimeInt : ¬IsUnit (piPrimeInt d : valRingCp p) := by
-  rw [isUnit_integer_iff_norm_eq_one, coe_piPrimeInt]
-  exact (norm_piPrime_lt_one d).ne
 
 /-- If `ϖ ^ (q - 1) = π_p u` with `q = primeNorm d p`, `π_p = piPrimeInt d` and `u` a unit of the
 valuation ring of `ℂ_[p]`, then `ϖ` has valuation `ρ_p = varpiValuation d p`. -/
